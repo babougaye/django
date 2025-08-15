@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0">Connexion à la plateforme</h4>
+            </div>
+            <div class="card-body p-4">
+                {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>Erreur d'authentification !</strong> Votre email ou mot de passe est incorrect.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endif %}
+                
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label">Adresse email</label>
+                        <input type="email" 
+                               name="username" 
+                               id="id_username" 
+                               class="form-control form-control-lg" 
+                               placeholder="votre@email.com" 
+                               required
+                               autofocus>
+                        <div class="invalid-feedback">
+                            Veuillez entrer votre adresse email.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_password" class="form-label">Mot de passe</label>
+                        <div class="input-group">
+                            <input type="password" 
+                                   name="password" 
+                                   id="id_password" 
+                                   class="form-control form-control-lg" 
+                                   placeholder="••••••••" 
+                                   required>
+                            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="invalid-feedback">
+                            Veuillez entrer votre mot de passe.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe">
+                        <label class="form-check-label" for="rememberMe">Se souvenir de moi</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <a href="{% url 'accounts:password_reset' %}" class="text-decoration-none d-block mb-2">
+                        Mot de passe oublié ?
+                    </a>
+                    <a href="{% url 'accounts:password_change' %}" class="text-decoration-none d-block">
+                        Changer mon mot de passe
+                    </a>
+                </div>
+            </div>
+            
+            <div class="card-footer text-center py-3">
+                <p class="mb-0">
+                    Nouveau sur la plateforme ? 
+                    <a href="{% url 'accounts:signup' %}" class="text-decoration-none fw-bold">
+                        Créer un compte
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Validation côté client pour les formulaires Bootstrap
+(function () {
+  'use strict'
+  
+  // Récupérer tous les formulaires auxquels nous voulons appliquer les styles de validation Bootstrap
+  var forms = document.querySelectorAll('.needs-validation')
+  
+  // Boucle sur chaque formulaire et empêcher la soumission
+  Array.prototype.slice.call(forms)
+    .forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        if (!form.checkValidity()) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        
+        form.classList.add('was-validated')
+      }, false)
+    })
+    
+  // Fonction pour basculer la visibilité du mot de passe
+  const togglePassword = document.querySelector('#togglePassword');
+  const password = document.querySelector('#id_password');
+  
+  if (togglePassword && password) {
+    togglePassword.addEventListener('click', function (e) {
+      // Basculer le type d'entrée
+      const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+      password.setAttribute('type', type);
+      
+      // Basculer l'icône
+      const icon = this.querySelector('i');
+      if (type === 'password') {
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+      } else {
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+      }
+    });
+  }
+})()
+</script>
+{% endblock %}

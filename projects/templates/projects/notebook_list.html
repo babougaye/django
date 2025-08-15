@@ -1,0 +1,15 @@
+{% for notebook in notebooks %}
+<tr>
+    <td>{{ notebook.title }}</td>
+    <td>{{ notebook.project.title }}</td>
+    <td>{{ notebook.author.get_full_name }}</td>
+    <td>{{ notebook.created_at|date:"d/m/Y" }}</td>
+    <td>
+        <a href="{% url 'notebook_preview' notebook.id %}" 
+           class="btn btn-sm btn-primary"
+           target="_blank">
+            <i class="bi bi-eye"></i>
+        </a>
+    </td>
+</tr>
+{% endfor %}

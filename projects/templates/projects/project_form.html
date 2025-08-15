@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if object %}Modifier le projet{% else %}Créer un nouveau projet{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <h2>
+                {% if object %}
+                    <i class="bi bi-pencil-square me-2"></i>Modifier le projet
+                {% else %}
+                    <i class="bi bi-plus-circle me-2"></i>Créer un nouveau projet
+                {% endif %}
+            </h2>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="{{ form.title.id_for_label }}" class="form-label">Titre du projet</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <div class="text-danger">{{ form.title.errors }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger">{{ form.description.errors }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="{{ form.project_type.id_for_label }}" class="form-label">Type de projet</label>
+                        {{ form.project_type }}
+                        {% if form.project_type.errors %}
+                            <div class="text-danger">{{ form.project_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mt-4 pt-3">
+                            {{ form.is_completed }}
+                            <label for="{{ form.is_completed.id_for_label }}" class="form-check-label">
+                                Projet terminé
+                            </label>
+                            {% if form.is_completed.errors %}
+                                <div class="text-danger">{{ form.is_completed.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.collaborators.id_for_label }}" class="form-label">Collaborateurs</label>
+                    {{ form.collaborators }}
+                    <div class="form-text">Sélectionnez les collaborateurs (maintenez Ctrl pour sélection multiple)</div>
+                    {% if form.collaborators.errors %}
+                        <div class="text-danger">{{ form.collaborators.errors }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        {% if object %}Mettre à jour{% else %}Créer{% endif %}
+                    </button>
+                    <a href="{% if object %}{% url 'projects:project_detail' object.pk %}{% else %}{% url 'projects:project_list' %}{% endif %}" 
+                       class="btn btn-secondary">
+                        Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Style amélioré pour les champs de formulaire */
+    .form-control, .form-select {
+        border-radius: 0.25rem;
+        padding: 0.5rem 0.75rem;
+    }
+    
+    textarea.form-control {
+        min-height: 120px;
+    }
+    
+    .form-check-input {
+        margin-top: 0.3rem;
+    }
+</style>
+{% endblock %}

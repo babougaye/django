@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>{{ project.title }}</h2>
+                <div class="d-flex gap-2">
+                    {% if user == project.creator or user.is_superuser %}
+                    <a href="{% url 'projects:project_update' project.id %}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-pencil"></i> Modifier
+                    </a>
+                    <a href="{% url 'projects:project_delete' project.id %}" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash"></i> Supprimer
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <p><strong>Catégorie:</strong> {{ project.get_category_display }}</p>
+                    <p><strong>Statut:</strong> 
+                        <span class="badge bg-{% if project.status == 'completed' %}success{% elif project.status == 'in_progress' %}primary{% else %}secondary{% endif %}">
+                            {{ project.get_status_display }}
+                        </span>
+                    </p>
+                    <p><strong>Type d'analyse:</strong> {{ project.get_analysis_type_display }}</p>
+                    <p><strong>Créateur:</strong> 
+                        <span class="badge bg-light text-dark">
+                            <i class="bi bi-person-fill"></i> {{ project.creator.get_full_name }}
+                        </span>
+                    </p>
+                    
+                    <div class="mt-4">
+                        <h4>Description</h4>
+                        <div class="border rounded p-3 bg-light">
+                            {{ project.description|linebreaks }}
+                        </div>
+                    </div>
+                    
+                    {% if project.collaborators.exists %}
+                    <div class="mt-4">
+                        <h4>Collaborateurs</h4>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for collaborator in project.collaborators.all %}
+                            <span class="badge bg-info">
+                                <i class="bi bi-person-check me-1"></i> {{ collaborator.get_full_name }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <h4>Notebooks associés</h4>
+                        {% if project.notebooks.exists %}
+                        <div class="list-group">
+                            {% for notebook in project.notebooks.all %}
+                            {% url 'notebooks:notebook_upload' %}
+
+                               class="list-group-item list-group-item-action"
+                               target="_blank">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1">{{ notebook.title }}</h5>
+                                        <p class="mb-1">{{ notebook.description|truncatechars:80 }}</p>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-light text-dark">
+                                            {{ notebook.created_at|date:"d/m/Y" }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            Aucun notebook associé à ce projet.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <!-- Actions de collaboration -->
+                    <div class="card border-primary mb-3">
+                        <div class="card-header bg-light text-primary">
+                            <h5 class="mb-0">
+                                <i class="bi bi-people me-1"></i> Collaboration
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if user == project.creator %}
+                            <h5>Demandes de collaboration</h5>
+                            {% if collaboration_requests %}
+                            <div class="list-group mb-3">
+                                {% for request in collaboration_requests %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <div>
+                                            <strong>{{ request.user.get_full_name }}</strong>
+                                            <div class="small text-muted">
+                                                Demande envoyée le {{ request.created_at|date:"d/m/Y" }}
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-warning">En attente</span>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <form method="post" action="{% url 'projects:approve_collaboration' request.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                <i class="bi bi-check-lg"></i> Accepter
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{% url 'projects:reject_collaboration' request.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                <i class="bi bi-x-lg"></i> Refuser
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="alert alert-info mb-3">
+                                Aucune demande de collaboration en attente.
+                            </div>
+                            {% endif %}
+                            {% endif %}
+                            
+                            <div class="text-center">
+                                {% if user in project.collaborators.all %}
+                                <span class="badge bg-success d-block p-2 mb-3">
+                                    <i class="bi bi-check-circle me-1"></i> Vous êtes collaborateur sur ce projet
+                                </span>
+                                {% elif user == project.creator %}
+                                <p class="text-muted">Vous êtes le créateur de ce projet</p>
+                                {% else %}
+                                {% if request_sent %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-info-circle me-1"></i> 
+                                    Votre demande de collaboration est en attente de validation
+                                </div>
+                                {% else %}
+                                <form method="post" action="{% url 'projects:request_collaboration' project.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="bi bi-person-plus me-1"></i> Demander à collaborer
+                                    </button>
+                                    <p class="small text-muted mt-2">
+                                        Votre demande sera envoyée au créateur du projet pour validation.
+                                    </p>
+                                </form>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Statistiques du projet -->
+                    <div class="card border-info">
+                        <div class="card-header bg-light text-info">
+                            <h5 class="mb-0">
+                                <i class="bi bi-graph-up me-1"></i> Statistiques
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Nombre de collaborateurs
+                                    <span class="badge bg-primary rounded-pill">
+                                        {{ project.collaborators.count }}
+                                    </span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Notebooks associés
+                                    <span class="badge bg-primary rounded-pill">
+                                        {{ project.notebooks.count }}
+                                    </span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Tâches actives
+                                    <span class="badge bg-primary rounded-pill">
+                                        {{ project.tasks.count }}
+                                    </span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Date de création
+                                    <span class="text-muted">{{ project.created_at|date:"d/m/Y" }}</span>
+                                </li>
+                                {% if project.is_completed %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Date de complétion
+                                    <span class="text-muted">{{ project.completed_at|date:"d/m/Y" }}</span>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions supplémentaires -->
+                    <div class="mt-3">
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'projects:project_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-list me-1"></i> Voir tous les projets
+                            </a>
+                            {% if user == project.creator and not project.is_completed %}
+                            <a href="{% url 'projects:request_completion' project.id %}" class="btn btn-outline-success">
+                                <i class="bi bi-check-circle me-1"></i> Demander la complétion
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'accounts:research_dashboard' %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-2"></i> Retour au tableau de bord
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-header {
+        padding: 1.2rem 1.5rem;
+    }
+    
+    .list-group-item {
+        transition: all 0.2s;
+    }
+    
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .badge {
+        font-weight: normal;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    .bg-warning {
+        background-color: #ffc107 !important;
+        color: #000;
+    }
+</style>
+{% endblock %}

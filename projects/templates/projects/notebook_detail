@@ -1,0 +1,5 @@
+<a href="{% url 'notebook_preview' notebook.id %}" 
+   class="btn btn-primary"
+   target="_blank">
+    <i class="bi bi-eye"></i> Prévisualiser
+</a>
